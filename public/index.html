@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOVA ADMIN</title><style>
+:root{color-scheme:dark;--bg:#071326;--panel:#102441;--line:#244568;--cyan:#54d9ff;--muted:#9bb4ce}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#15385b,var(--bg) 55%);font:15px system-ui;color:#f4f9ff;min-height:100vh}
+main{max-width:1000px;margin:auto;padding:28px 16px}.brand{font-size:13px;letter-spacing:4px;color:var(--cyan);font-weight:800}
+h1{font-size:30px;margin:8px 0 22px}.panel,.metric{background:#102441dd;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 35px #0003}
+input,button{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#091a30;color:white;font:inherit;margin:7px 0}
+button{background:linear-gradient(100deg,#087eae,#2368bd);border:0;font-weight:700;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.metric small{color:var(--muted)}.num{font-size:30px;font-weight:800;margin-top:8px}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}.item{padding:9px 0;border-bottom:1px solid #244568;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.hidden{display:none}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#status{color:var(--cyan);min-height:22px}
+@media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}h1{font-size:25px}}
+</style></head><body><main>
+<div class="brand">NOVA WEATHER</div><div class="top"><h1>NOVA ADMIN</h1><button id="logout" class="hidden" style="width:auto;padding:10px 16px">Выйти</button></div>
+<section id="login" class="panel"><h2>Вход администратора</h2><p class="muted">Закрытая панель статистики проекта</p>
+<input id="username" autocomplete="username" placeholder="Логин" value="admin">
+<input id="password" type="password" autocomplete="current-password" placeholder="Пароль">
+<button id="enter">Войти</button><div id="status"></div></section>
+<section id="dashboard" class="hidden">
+<div class="grid">
+<div class="metric"><small>Всего событий</small><div class="num" id="total">—</div></div>
+<div class="metric"><small>Событий сегодня</small><div class="num" id="today">—</div></div>
+<div class="metric"><small>Города</small><div class="num" id="citiesCount">—</div></div>
+<div class="metric"><small>Типы событий</small><div class="num" id="typesCount">—</div></div>
+</div>
+<div class="columns">
+<div class="panel"><h3>Популярные города</h3><div id="cities"></div></div>
+<div class="panel"><h3>Разделы приложения</h3><div id="sections"></div></div>
+<div class="panel"><h3>События за 7 дней</h3><div id="days"></div></div>
+<div class="panel"><h3>Последние события</h3><div id="recent"></div></div>
+</div><p class="muted" id="mailState"></p><button id="refresh">Обновить данные</button>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);
+function rows(obj){const entries=Object.entries(obj||{}).sort((a,b)=>b[1]-a[1]).slice(0,12);return entries.length?entries.map(([k,v])=>`<div class="item">${esc(k)} <b style="float:right">${v}</b></div>`).join(""):'<p class="muted">Пока нет данных</p>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function load(){const r=await fetch('/admin/stats');if(r.status===401){showLogin();return}const d=await r.json();$('total').textContent=d.total;$('today').textContent=d.today;$('citiesCount').textContent=Object.keys(d.cities).length;$('typesCount').textContent=Object.keys(d.types).length;$('cities').innerHTML=rows(d.cities);$('sections').innerHTML=rows(d.sections);$('days').innerHTML=d.last7.map(x=>`<div class="item">${esc(x.date)} <b style="float:right">${x.count}</b></div>`).join('');$('recent').innerHTML=d.recent.length?d.recent.map(x=>`<div class="item"><b>${esc(x.type)}</b> · ${esc(x.city||'—')}<br><span class="muted">${esc(x.timestamp||'')}</span></div>`).join(''):'<p class="muted">Пока нет событий</p>';const c=await fetch('/admin/config-status').then(x=>x.json());$('mailState').textContent=c.emailConfigured?'Почтовые настройки заполнены.':'Почта ещё не подключена — добавь SMTP-переменные на сервере.'}
+function showLogin(){$('login').classList.remove('hidden');$('dashboard').classList.add('hidden');$('logout').classList.add('hidden')}
+function showDashboard(){$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');$('logout').classList.remove('hidden');load()}
+$('enter').onclick=async()=>{ $('status').textContent='Проверяем…';const r=await fetch('/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('username').value,password:$('password').value})});const d=await r.json();if(!r.ok){$('status').textContent=d.error||'Ошибка входа';return}$('password').value='';showDashboard()};
+$('logout').onclick=async()=>{await fetch('/admin/logout',{method:'POST'});showLogin()};
+$('refresh').onclick=load;
+fetch('/admin/stats').then(r=>r.ok?showDashboard():showLogin()).catch(showLogin);
+</script></body></html>
