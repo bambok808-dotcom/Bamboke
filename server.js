@@ -94,6 +94,7 @@ app.post("/api/events",(req,res)=>{
     question:clean(req.body.question,200),
     answer:clean(req.body.answer,200),
     device:clean(req.body.device,100),
+    installId:clean(req.body.installId,80),
     androidVersion:clean(req.body.androidVersion,40),
     appVersion:clean(req.body.appVersion,40),
     details:clean(req.body.details,1500),
