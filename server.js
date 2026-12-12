@@ -80,15 +80,22 @@ function stats() {
 }
 
 app.post("/api/events",(req,res)=>{
-  const allowed=new Set(["app_open","weather_loaded","weather_error","section_open","feedback","consent"]);
+  const allowed=new Set(["app_open","weather_loaded","weather_error","app_error","section_open","feedback","survey","consent"]);
   const type=String(req.body.type||"");
   if(!allowed.has(type)) return res.status(400).json({error:"Неизвестный тип события"});
+  const clean=(v,max)=>typeof v==="string"?v.trim().slice(0,max):"";
   const event={
     type,
     timestamp:new Date().toISOString(),
-    city:typeof req.body.city==="string"?req.body.city.slice(0,80):"",
-    section:typeof req.body.section==="string"?req.body.section.slice(0,60):"",
-    value:typeof req.body.value==="string"?req.body.value.slice(0,1000):"",
+    city:clean(req.body.city,80),
+    section:clean(req.body.section,60),
+    value:clean(req.body.value,1000),
+    question:clean(req.body.question,200),
+    answer:clean(req.body.answer,200),
+    device:clean(req.body.device,100),
+    androidVersion:clean(req.body.androidVersion,40),
+    appVersion:clean(req.body.appVersion,40),
+    details:clean(req.body.details,1500),
     consent:typeof req.body.consent==="boolean"?req.body.consent:null
   };
   addEvent(event);
