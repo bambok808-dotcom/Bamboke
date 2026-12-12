@@ -12,7 +12,7 @@ app.use(express.static(path.join(__dirname,"public")));
 const PORT = process.env.PORT || 3000;
 const ADMIN_USER = process.env.ADMIN_USER || "admin";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "bamboke@maill.ru";
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname,"data");
 const EVENTS_FILE = path.join(DATA_DIR,"events.jsonl");
 const SESSION_SECRET = process.env.SESSION_SECRET;
@@ -61,7 +61,7 @@ function addEvent(event) {
   fs.appendFileSync(EVENTS_FILE,JSON.stringify(event)+"\n");
 }
 function stats() {
-  const events=readEvents();
+  const events=readEvents().filter(e=>["survey","weather_error","app_error","feedback"].includes(e.type));
   const today=new Date().toISOString().slice(0,10);
   const recent=events.filter(e=>(e.timestamp||"").slice(0,10)===today);
   const types={}; const cities={}; const sections={};
@@ -80,7 +80,7 @@ function stats() {
 }
 
 app.post("/api/events",(req,res)=>{
-  const allowed=new Set(["app_open","weather_loaded","weather_error","app_error","section_open","feedback","survey","consent"]);
+  const allowed=new Set(["weather_error","app_error","feedback","survey"]);
   const type=String(req.body.type||"");
   if(!allowed.has(type)) return res.status(400).json({error:"Неизвестный тип события"});
   const clean=(v,max)=>typeof v==="string"?v.trim().slice(0,max):"";
@@ -106,6 +106,7 @@ app.post("/api/events",(req,res)=>{
 });
 
 async function sendNotice(event) {
+  if(event.type !== "feedback") return;
   if(!ADMIN_EMAIL || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) return;
   const transport=nodemailer.createTransport({
     host:process.env.SMTP_HOST||"smtp.mail.ru",
