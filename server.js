@@ -88,6 +88,7 @@ app.post("/api/events",(req,res)=>{
     type,
     timestamp:new Date().toISOString(),
     city:clean(req.body.city,80),
+    country:clean(req.body.country,80),
     section:clean(req.body.section,60),
     value:clean(req.body.value,1000),
     question:clean(req.body.question,200),
